@@ -194,23 +194,30 @@ export function useVacations() {
   };
 
   /**
-   * Verifica se há conflito de período de férias para outros colaboradores da mesma equipe
+   * Verifica se há conflito de período de férias para outros colaboradores do MESMO TIME
    */
-  const checkVacationConflicts = (
-    startDate: string,
-    returnDate: string,
-    excludeEmployeeId?: string
-  ): VacationWithEmployee[] => {
-    if (!startDate || !returnDate) return [];
+  const checkVacationConflicts = useCallback(
+    (
+      startDate: string,
+      returnDate: string,
+      excludeEmployeeId?: string,
+      teamId?: string | null
+    ): VacationWithEmployee[] => {
+      if (!startDate || !returnDate || !teamId) return [];
 
-    return vacations.filter((item) => {
-      if (excludeEmployeeId && item.employee_id === excludeEmployeeId) return false;
+      return vacations.filter((item) => {
+        if (excludeEmployeeId && item.employee_id === excludeEmployeeId) return false;
 
-      // Como return_date é o dia de retorno ao trabalho, há sobreposição de ausência quando:
-      // item.start_date < returnDate E item.return_date > startDate
-      return item.start_date < returnDate && item.return_date > startDate;
-    });
-  };
+        const itemTeamId = item.employees?.team_id || item.employees?.teams?.id;
+        if (itemTeamId !== teamId) return false;
+
+        // Como return_date é o dia de retorno ao trabalho, há sobreposição de ausência quando:
+        // item.start_date < returnDate E item.return_date > startDate
+        return item.start_date < returnDate && item.return_date > startDate;
+      });
+    },
+    [vacations]
+  );
 
   useEffect(() => {
     fetchVacations();

@@ -127,7 +127,7 @@ No painel lateral esquerdo (**Agendar Férias**):
    - O sistema calcula automaticamente a data de retorno somando os dias corridos.
    - Se o retorno cair em um **sábado ou domingo**, o sistema avança automaticamente para o **próximo dia útil (segunda-feira)** e exibe um aviso informando o ajuste.
    - Caso haja um feriado local na segunda-feira, você pode ajustar manualmente o campo **Volta ao Trabalho**.
-5. **Alerta de Conflito de Período:** Se outro colaborador tiver férias que se sobreponham aos mesmos dias de ausência, um card de alerta amarelo exibirá os nomes, equipes e períodos coincidentes.
+5. **Alerta de Conflito de Período:** Se outro colaborador **do mesmo time** tiver férias que se sobreponham aos mesmos dias de ausência, um card de alerta amarelo exibirá os nomes e períodos coincidentes.
 6. **Observação (Opcional):** Ex.: *"1º Período"*, *"Férias Coletivas"*.
 7. Clique em **Confirmar Férias**.
 

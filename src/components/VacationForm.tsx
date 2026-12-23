@@ -26,7 +26,8 @@ interface VacationFormProps {
   checkVacationConflicts: (
     startDate: string,
     returnDate: string,
-    excludeEmployeeId?: string
+    excludeEmployeeId?: string,
+    teamId?: string | null
   ) => VacationWithEmployee[];
   onSuccessToast: (msg: string) => void;
   onErrorToast: (msg: string) => void;
@@ -85,14 +86,28 @@ export const VacationForm: React.FC<VacationFormProps> = ({
     }
   }, [startDate, days, isReturnDateManuallyEdited]);
 
+  const activeTeamId = useMemo(() => {
+    if (selectedTeamId) return selectedTeamId;
+    if (employeeId) {
+      const emp = employees.find((e) => e.id === employeeId);
+      return emp?.team_id || emp?.teams?.id || '';
+    }
+    return '';
+  }, [selectedTeamId, employeeId, employees]);
+
   useEffect(() => {
-    if (startDate && returnDate) {
-      const foundConflicts = checkVacationConflicts(startDate, returnDate, employeeId);
+    if (startDate && returnDate && activeTeamId) {
+      const foundConflicts = checkVacationConflicts(
+        startDate,
+        returnDate,
+        employeeId,
+        activeTeamId
+      );
       setConflicts(foundConflicts);
     } else {
       setConflicts([]);
     }
-  }, [startDate, returnDate, employeeId, checkVacationConflicts]);
+  }, [startDate, returnDate, employeeId, activeTeamId, checkVacationConflicts]);
 
   const handleRecalculateReturnDate = () => {
     if (startDate && days && Number(days) > 0) {
@@ -407,7 +422,7 @@ export const VacationForm: React.FC<VacationFormProps> = ({
                 <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-100 leading-tight">
-                    Conflito de Período: Outro colaborador possui férias coincidentes neste intervalo.
+                    Conflito de Período: Outro colaborador do mesmo time possui férias coincidentes neste intervalo.
                   </p>
                   <ul className="mt-1.5 space-y-1 text-xs text-amber-800 dark:text-amber-300/90">
                     {conflicts.map((conf) => {
