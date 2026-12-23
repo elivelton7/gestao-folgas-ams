@@ -146,51 +146,63 @@ export function useTimeOffs() {
   };
 
   /**
-   * Consulta no banco se já existe alguma folga registrada para OUTRO colaborador na data selecionada.
+   * Consulta no banco se já existe alguma folga registrada para OUTRO colaborador
+   * do MESMO TIME na data selecionada.
    */
-  const checkConflicts = async (date: string, excludeEmployeeId?: string): Promise<TimeOffWithEmployee[]> => {
-    if (!date || !isSupabaseConfigured) return [];
+  const checkConflicts = useCallback(
+    async (
+      date: string,
+      excludeEmployeeId?: string,
+      teamId?: string | null
+    ): Promise<TimeOffWithEmployee[]> => {
+      if (!date || !isSupabaseConfigured || !teamId) return [];
 
-    try {
-      let query = supabase
-        .from('time_offs')
-        .select(`
-          id,
-          employee_id,
-          date,
-          description,
-          is_full_day,
-          hours,
-          created_at,
-          employees (
+      try {
+        let query = supabase
+          .from('time_offs')
+          .select(`
             id,
-            name,
-            team_id,
-            teams (
+            employee_id,
+            date,
+            description,
+            is_full_day,
+            hours,
+            created_at,
+            employees (
               id,
-              name
+              name,
+              team_id,
+              teams (
+                id,
+                name
+              )
             )
-          )
-        `)
-        .eq('date', date);
+          `)
+          .eq('date', date);
 
-      if (excludeEmployeeId) {
-        query = query.neq('employee_id', excludeEmployeeId);
-      }
+        if (excludeEmployeeId) {
+          query = query.neq('employee_id', excludeEmployeeId);
+        }
 
-      const { data, error: queryError } = await query;
+        const { data, error: queryError } = await query;
 
-      if (queryError) {
-        console.error('Erro ao verificar conflito de folgas:', queryError);
+        if (queryError) {
+          console.error('Erro ao verificar conflito de folgas:', queryError);
+          return [];
+        }
+
+        const results = (data as unknown as TimeOffWithEmployee[]) || [];
+        return results.filter((item) => {
+          const empTeamId = item.employees?.team_id || item.employees?.teams?.id;
+          return empTeamId === teamId;
+        });
+      } catch (err) {
+        console.error('Falha na consulta de conflitos:', err);
         return [];
       }
-
-      return (data as unknown as TimeOffWithEmployee[]) || [];
-    } catch (err) {
-      console.error('Falha na consulta de conflitos:', err);
-      return [];
-    }
-  };
+    },
+    []
+  );
 
   useEffect(() => {
     fetchTimeOffs();

@@ -43,7 +43,7 @@ interface HoursBalanceViewProps {
   deletingTimeOffId: string | null;
   onAddTimeOff: (payload: CreateTimeOffPayload) => Promise<any>;
   onDeleteTimeOff: (id: string) => Promise<void>;
-  checkConflicts: (date: string, excludeEmployeeId?: string) => Promise<TimeOffWithEmployee[]>;
+  checkConflicts: (date: string, excludeEmployeeId?: string, teamId?: string | null) => Promise<TimeOffWithEmployee[]>;
   onRefresh?: () => Promise<void>;
   onOpenManagementModal?: () => void;
   onSuccessToast: (msg: string) => void;
@@ -185,9 +185,17 @@ export const HoursBalanceView: React.FC<HoursBalanceViewProps> = ({
     }
   }, [teams, selectedTeamIds]);
 
-  // Verifica conflitos automaticamente para todas as datas preenchidas nos slots de lançamento
+  // Verifica conflitos automaticamente para todas as datas preenchidas nos slots de lançamento (somente no mesmo time)
   useEffect(() => {
     if (!launchingEmployeeId || draftSlots.length === 0) {
+      setConflictsByDate({});
+      return;
+    }
+
+    const launchingEmp = employees.find((e) => e.id === launchingEmployeeId);
+    const launchingTeamId = launchingEmp?.team_id || launchingEmp?.teams?.id || null;
+
+    if (!launchingTeamId) {
       setConflictsByDate({});
       return;
     }
@@ -202,7 +210,7 @@ export const HoursBalanceView: React.FC<HoursBalanceViewProps> = ({
       await Promise.all(
         uniqueDates.map(async (dt) => {
           try {
-            const found = await checkConflicts(dt, launchingEmployeeId);
+            const found = await checkConflicts(dt, launchingEmployeeId, launchingTeamId);
             if (found.length > 0) {
               map[dt] = found;
             }
@@ -220,7 +228,7 @@ export const HoursBalanceView: React.FC<HoursBalanceViewProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [draftSlots, launchingEmployeeId, checkConflicts]);
+  }, [draftSlots, launchingEmployeeId, employees, checkConflicts]);
 
   const getTeamName = (emp: Employee): string => {
     if (emp.teams?.name) return emp.teams.name;
@@ -1171,7 +1179,7 @@ export const HoursBalanceView: React.FC<HoursBalanceViewProps> = ({
                                         <div className="p-2.5 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center gap-2 text-[11px] text-amber-800 dark:text-amber-200">
                                           <AlertTriangle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0" />
                                           <span>
-                                            <strong>Conflito em {formatDateBR(slot.date)}:</strong>{' '}
+                                            <strong>Conflito no mesmo time em {formatDateBR(slot.date)}:</strong>{' '}
                                             {dateConflicts
                                               .map(
                                                 (c) =>

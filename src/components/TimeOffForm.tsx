@@ -20,7 +20,7 @@ interface TimeOffFormProps {
   loadingEmployees: boolean;
   onAddEmployee: (payload: { name: string; team_id?: string | null }) => Promise<Employee>;
   onAddTimeOff: (payload: CreateTimeOffPayload) => Promise<any>;
-  checkConflicts: (date: string, excludeEmployeeId?: string) => Promise<TimeOffWithEmployee[]>;
+  checkConflicts: (date: string, excludeEmployeeId?: string, teamId?: string | null) => Promise<TimeOffWithEmployee[]>;
   onSuccessToast: (msg: string) => void;
   onErrorToast: (msg: string) => void;
 }
@@ -68,18 +68,27 @@ export const TimeOffForm: React.FC<TimeOffFormProps> = ({
   const [conflicts, setConflicts] = useState<TimeOffWithEmployee[]>([]);
   const [isCheckingConflict, setIsCheckingConflict] = useState(false);
 
+  const activeTeamId = useMemo(() => {
+    if (selectedTeamId) return selectedTeamId;
+    if (employeeId) {
+      const emp = employees.find((e) => e.id === employeeId);
+      return emp?.team_id || emp?.teams?.id || '';
+    }
+    return '';
+  }, [selectedTeamId, employeeId, employees]);
+
   useEffect(() => {
     let isCancelled = false;
 
     const runConflictCheck = async () => {
-      if (!date) {
+      if (!date || !activeTeamId) {
         setConflicts([]);
         return;
       }
 
       setIsCheckingConflict(true);
       try {
-        const foundConflicts = await checkConflicts(date, employeeId);
+        const foundConflicts = await checkConflicts(date, employeeId, activeTeamId);
         if (!isCancelled) {
           setConflicts(foundConflicts);
         }
@@ -97,7 +106,7 @@ export const TimeOffForm: React.FC<TimeOffFormProps> = ({
     return () => {
       isCancelled = true;
     };
-  }, [date, employeeId, checkConflicts]);
+  }, [date, employeeId, activeTeamId, checkConflicts]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -138,7 +147,7 @@ export const TimeOffForm: React.FC<TimeOffFormProps> = ({
       setIsFullDay(true);
       setHours(4);
 
-      const updatedConflicts = await checkConflicts(date, employeeId);
+      const updatedConflicts = await checkConflicts(date, employeeId, activeTeamId);
       setConflicts(updatedConflicts);
     } catch (err: any) {
       onErrorToast(err.message || 'Erro ao registrar folga no banco de dados.');
@@ -284,7 +293,7 @@ export const TimeOffForm: React.FC<TimeOffFormProps> = ({
                 <AlertTriangle className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
                 <div>
                   <p className="text-xs sm:text-sm font-semibold text-amber-900 dark:text-amber-100 leading-tight">
-                    Conflito de Escala: Já existe outro colaborador com folga marcada para este dia.
+                    Conflito de Escala: Já existe outro colaborador do mesmo time com folga marcada para este dia.
                   </p>
                   <ul className="mt-1.5 space-y-1 text-xs text-amber-800 dark:text-amber-300/90">
                     {conflicts.map((conf) => {
